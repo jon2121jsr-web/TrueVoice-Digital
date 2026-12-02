@@ -13,14 +13,29 @@ export default function Hero() {
       width: 1958, height: 803,
     },
     {
+      src: "/images/christmas-true-story.png",
+      alt: "TrueVoice.Digital — The true story of Christmas",
+      width: 951, height: 349,
+    },
+    {
       src: "/images/TrueVoice Gear_ Faith in Bold.png",
       alt: "TrueVoice Gear — Faith in Bold. Shop TrueVoice Gear.",
       width: 1958, height: 803, gear: true,
     },
     {
+      src: "/images/christmas-heartbeat.png",
+      alt: "TrueVoice.Digital — Christmas music, faith, and inspiration all in one place",
+      width: 1960, height: 445,
+    },
+    {
       src: "/images/TrueVoice.Digital Network Showcase(1).png",
       alt: "TrueVoice.Digital Network Showcase — Faithful Voices. Inspired Content.",
       width: 1960, height: 802,
+    },
+    {
+      src: "/images/christmas-faith-inspiration.png",
+      alt: "TrueVoice.Digital — Music is the heartbeat of Christmas",
+      width: 1000, height: 349,
     },
     {
       src: "/images/TrueVoice Digital_ Faith in Sound.png",
