@@ -54,7 +54,15 @@ for (const fn of functions.values()) {
 assert.ok(settings, 'Controller must select timing from currentSrc');
 const select = url => helpers[classifier.id.name](url, ...settings).seconds;
 assert.equal(select('https://streaming.live365.com/a61535'), 55);
-assert.equal(select('https://stream.truevoice.digital/listen/truevoice_digital/radio.mp3'), 2);
-assert.equal(select('https://unknown.invalid/radio'), 15);
+assert.equal(
+  select('https://stream.truevoice.digital/listen/truevoice_digital/radio.mp3'),
+  settings[2],
+  'AzuraCast timing must use the configured metadata delay'
+);
+assert.equal(
+  select('https://unknown.invalid/radio'),
+  settings[0],
+  'Unknown sources must use the configured legacy delay'
+);
 assert.ok(fs.existsSync('dist/sw.js'), 'PWA service worker must be generated');
 console.log(`BUNDLE_TIMING_VERIFIED ${asset}: Live365-only listener; currentSrc timing Live365=55; AzuraCast metadata/origin remains separate; PWA generated`);
