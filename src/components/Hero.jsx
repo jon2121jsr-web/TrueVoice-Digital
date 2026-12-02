@@ -23,6 +23,14 @@ export default function Hero() {
         position: "center center",
         kind: "legacy",
       },
+      // Christmas — The true story of Christmas
+      {
+        src: "/images/christmas-true-story.png",
+        alt: "TrueVoice.Digital — The true story of Christmas",
+        fit: "contain",
+        position: "center center",
+        kind: "legacy",
+      },
       // 2 — Ryan Kliesch (new)
       // {
       //   kind: "component",
@@ -41,17 +49,33 @@ export default function Hero() {
       //   component: HeroDenishaSlide,
       //   alt: "The Reclaimed Life with Denisha Workizer on TrueVoice Digital",
       // },
-      // 5 — Merch
+      // 3 — Merch
       {
         kind: "component",
         component: HeroMerchSlide,
         alt: "TrueVoice Gear — Shop Now",
       },
-      // 6 — Pigskin Frenzy
+      // Christmas — Music, faith, and inspiration
+      {
+        src: "/images/christmas-heartbeat.png",
+        alt: "TrueVoice.Digital — Christmas music, faith, and inspiration all in one place",
+        fit: "contain",
+        position: "center center",
+        kind: "legacy",
+      },
+      // 5 — Pigskin Frenzy
       {
         kind: "component",
         component: HeroPigskinSlide,
         alt: "Pigskin Frenzy with Joel Norris",
+      },
+      // Christmas — Music is the heartbeat of Christmas
+      {
+        src: "/images/christmas-faith-inspiration.png",
+        alt: "TrueVoice.Digital — Music is the heartbeat of Christmas",
+        fit: "contain",
+        position: "center center",
+        kind: "legacy",
       },
       // 7 — Poster slide
       {
