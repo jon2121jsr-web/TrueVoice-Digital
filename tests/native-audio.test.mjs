@@ -189,7 +189,8 @@ test('native diagnostics distinguish waiting on an item from replacing it', () =
 
 test('lock-screen artwork follows the displayed native track with a station fallback', () => {
   const swift = fs.readFileSync('ios/App/App/TrueVoiceRadioPlugin.swift', 'utf8');
-  assert.match(swift, /let url = policy\.mayPlay \? \(track\["art"\] as\? String\)/);
+  assert.match(swift, /let url = \(track\["art"\] as\? String\)/);
+  assert.doesNotMatch(swift, /let url = policy\.mayPlay/);
   assert.match(swift, /if url != artworkURL \{\s+artworkTask\?\.cancel\(\)/);
   assert.match(swift, /guard let self = self, self\.artworkRequestID == requestID else \{ return \}/);
   assert.match(swift, /trackArtwork \?\? stationArt \{ info\[MPMediaItemPropertyArtwork\] = artwork \}/);
@@ -253,14 +254,21 @@ test('real native PULSE controller renders native events and remote Pause withou
   assert.ok(calls.every(args => args.owner === 'radio'));
 });
 
-test('iOS pull-to-refresh refreshes the native bridge without reloading WKWebView', () => {
+test('iOS pull-to-refresh requests explicit native recovery without reloading WKWebView', () => {
   const pull = fs.readFileSync('src/components/PullToRefresh.jsx', 'utf8');
   assert.match(pull, /if \(IS_NATIVE_RADIO\) \{/);
-  assert.match(pull, /nativeRadio\.refresh\(\)/);
+  assert.match(pull, /nativeRadio\.recover\(\)/);
+  assert.match(pull, /Refreshing…/);
+  assert.match(pull, /Refresh failed/);
   assert.match(pull, /else \{\s*window\.location\.reload\(\)/);
   const swift = fs.readFileSync('ios/App/App/TrueVoiceRadioPlugin.swift', 'utf8');
   assert.match(swift, /self\.radio\.refreshMetadata\(\)/);
   assert.match(swift, /func refreshMetadata\(\) \{[\s\S]*?pollMetadata\(\)\s+\}/);
+  assert.match(swift, /CAPPluginMethod\(name: "recover"/);
+  assert.match(swift, /guard expectedIntentVersion == policy\.intentVersion, policy\.activated,\s+!policy\.interrupted, !policy\.videoActive/);
+  assert.match(swift, /if error != nil, failedIntentVersion == policy\.intentVersion/);
+  assert.match(swift, /func pause\(owner:[\s\S]*?failedIntentVersion = nil/);
+  assert.match(swift, /policy\.pause\(\)\s+failedIntentVersion = policy\.intentVersion/);
 });
 
 test('iOS metadata warm-starts from song history and retains artwork across transitions', () => {
@@ -329,4 +337,49 @@ test('failed refresh drops stale plugin listener and next deliberate Play reconn
   assert.equal(result.playing, true);
   assert.equal(connections, 2);
   assert.equal(plays, 1);
+});
+
+test('passive refresh remains read-only; explicit recovery carries the intent observed at the pull', async () => {
+  const { api } = await load(); let emit, reads = 0;
+  const pending = deferred(), recoveries = [];
+  const radio = api.createNativeRadio({
+    addListener: async (_, fn) => { emit = fn; return { remove() {} }; },
+    getState: async () => {
+      reads++;
+      return reads === 2 ? pending.promise : state(1, { intentVersion: 4, error: 'Stream unavailable' });
+    },
+    recover: async args => { recoveries.push(args.intentVersion); return state(3, { intentVersion: 5 }); },
+    play: () => { throw Error('Refresh must not call JS Play'); },
+  });
+  radio.subscribe(() => {}); await settle();
+  const passive = radio.refresh(); await settle();
+  assert.equal(recoveries.length, 0);
+  const explicit = radio.recover();
+  emit(state(3, { intentVersion: 5 })); // Explicit remote Pause while queued.
+  pending.resolve(state(1, { intentVersion: 4, error: 'Stream unavailable' }));
+  await passive; await explicit;
+  assert.deepEqual(recoveries, [4]); // Swift must reject this stale version.
+  assert.equal(radio.getSnapshot().intentVersion, 5);
+  assert.equal(radio.getSnapshot().wantsPlayback, false);
+});
+
+test('recovery bridge failure is never replayed; next pull reconnects', async () => {
+  const { api } = await load(); let connections = 0, attempts = 0;
+  const radio = api.createNativeRadio({
+    addListener: async () => { connections++; return { remove() {} }; },
+    getState: async () => state(1, { intentVersion: 4, error: 'Stream unavailable' }),
+    recover: async args => {
+      attempts++;
+      assert.equal(args.intentVersion, 4);
+      if (attempts === 1) throw Error('Bridge disconnected');
+      return state(2, { intentVersion: 4, wantsPlayback: true, buffering: true });
+    },
+  });
+  radio.subscribe(() => {}); await settle();
+  await assert.rejects(radio.recover(), /Bridge disconnected/);
+  assert.equal(attempts, 1);
+  const snapshot = await radio.recover();
+  assert.equal(attempts, 2);
+  assert.equal(connections, 2);
+  assert.equal(snapshot.buffering, true);
 });

@@ -81,6 +81,9 @@ export function createNativeRadio(plugin, { canPlay = () => true } = {}) {
     pause: (owner = 'radio') => command('pause', { owner }),
     setVideoActive: active => command('setVideoActive', { active }),
     refresh: () => command('getState'),
+    // A deliberate pull uses the intent seen at the gesture, not a newer intent
+    // discovered after a remote Pause while the command was queued.
+    recover: () => command('recover', { intentVersion: snapshot.intentVersion ?? -1 }),
     getSnapshot: () => snapshot,
   };
 }

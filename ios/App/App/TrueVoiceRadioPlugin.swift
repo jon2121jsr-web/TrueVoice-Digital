@@ -14,6 +14,7 @@ public class TrueVoiceRadioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pause", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recover", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setVideoActive", returnType: CAPPluginReturnPromise)
     ]
     private lazy var radio = NativeRadioEngine { [weak self] state in
@@ -22,6 +23,12 @@ public class TrueVoiceRadioPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc public func getState(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.radio.refreshMetadata()
+            call.resolve(self.radio.snapshot())
+        }
+    }
+    @objc public func recover(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.radio.recoverFromRefresh(expectedIntentVersion: call.getInt("intentVersion") ?? -1)
             call.resolve(self.radio.snapshot())
         }
     }
@@ -62,6 +69,9 @@ private final class NativeRadioEngine {
     private var revision = 0
     private var epoch = 0
     private var error: String?
+    // An exhausted transport can stop playback without an explicit listener Pause.
+    // Only a deliberate refresh of this exact failed intent may restart it.
+    private var failedIntentVersion: Int?
     private var metadataError: String?
     private var track: JSObject = [:]
     private var pendingTrack: (song: JSObject, due: TimeInterval)?
@@ -149,6 +159,7 @@ private final class NativeRadioEngine {
         if policy.mayPlay && policy.owner == owner && !reconnect { publish(); return true }
         guard policy.play(owner: owner, expectedIntentVersion: expectedIntentVersion) else { return false }
         cancelRecovery()
+        failedIntentVersion = nil
         error = nil
         startItem(reason: reconnect ? "explicit-reconnect" : "play")
         startMetadata()
@@ -159,13 +170,15 @@ private final class NativeRadioEngine {
     func pause(owner: String? = nil) {
         guard owner == nil || owner == policy.owner else { return }
         policy.pause(owner: owner)
+        failedIntentVersion = nil
+        error = nil
         stopTransport()
         publish()
     }
 
     func setVideoActive(_ active: Bool) {
         policy.video(active)
-        if active { stopTransport() }
+        if active { failedIntentVersion = nil; error = nil; stopTransport() }
         // Closing a video does not restore radio intent.
         publish()
     }
@@ -281,7 +294,10 @@ private final class NativeRadioEngine {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
     private func fail(_ message: String) {
-        policy.pause(); error = message; stopTransport(); publish()
+        policy.pause()
+        failedIntentVersion = policy.intentVersion
+        error = message
+        stopTransport(); publish()
     }
     private func interruption(_ note: Notification) {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
@@ -309,6 +325,23 @@ private final class NativeRadioEngine {
         observePlayer()
         if policy.mayPlay { startItem(reason: "media-services-reset") }
         publish()
+    }
+
+    func recoverFromRefresh(expectedIntentVersion: Int) {
+        // Passive visibility refresh must never call this path. A stale gesture,
+        // explicit Pause, active video or system interruption must not restart radio.
+        defer { refreshMetadata(); publish() }
+        guard expectedIntentVersion == policy.intentVersion, policy.activated,
+              !policy.interrupted, !policy.videoActive else { return }
+        if error != nil, failedIntentVersion == policy.intentVersion {
+            _ = play(owner: policy.owner, reconnect: true, expectedIntentVersion: expectedIntentVersion)
+        } else if policy.mayPlay,
+                  recovery != nil || player.currentItem == nil ||
+                  player.currentItem?.status == .failed || Date().timeIntervalSince(lastProgress) >= 20 {
+            _ = play(owner: policy.owner, reconnect: true, expectedIntentVersion: expectedIntentVersion)
+        }
+        // Healthy or intentionally paused radio is metadata-only; do not replace
+        // a live item or start audio just because the home screen was refreshed.
     }
 
     func refreshMetadata() {
@@ -407,7 +440,8 @@ private final class NativeRadioEngine {
     }
 
     private func updateArtwork() {
-        let url = policy.mayPlay ? (track["art"] as? String).flatMap { URL(string: $0) } : nil
+        // The displayed track is available even when transport is paused.
+        let url = (track["art"] as? String).flatMap { URL(string: $0) }
         if url != artworkURL {
             artworkTask?.cancel()
             artworkTask = nil
