@@ -159,7 +159,7 @@ function archiveExport() {
   const exportedApp = path.join(unpacked, 'Payload/App.app');
   const exportChecks = inspectApp('export', exportedApp, assets);
   const result = {
-    status: 'SIGNED_ARCHIVE_AND_EXPORT_VERIFIED', team: policy.team, bundleId: policy.bundleId,
+    status: 'SIGNED_ARCHIVE_AND_EXPORT_VERIFIED', marketingVersion: policy.marketingVersion, buildNumber: policy.buildNumber, team: policy.team, bundleId: policy.bundleId,
     configuration: 'Release', sdk: 'iphoneos', method: policy.exportMethod, destination: 'export',
     archiveChecks, exportChecks, signingSettingChanges,
     archiveTreeSha256: treeHash(archive), archiveAppTreeSha256: treeHash(archivedApp),

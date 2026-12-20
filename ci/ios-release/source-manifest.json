@@ -1,7 +1,7 @@
 {
-  "baseline": "1c3ebb18eee5151c47d844ea97100651624c98e6",
-  "branch": "release/ios-testflight-1b04",
-  "phase": "TestFlight Build 27",
+  "baseline": "30cf9ea5d80f023dccdef71e58e88e61d4f6f0d3",
+  "branch": "release/ios-1.0.1-build30",
+  "phase": "TestFlight 1.0.1 Build 30",
   "entries": [
     {
       "path": ".gitattributes",
@@ -405,7 +405,7 @@
     },
     {
       "path": "ci/ios-release/release.test.mjs",
-      "sha256": "0bc586c9925ccdeae2795a85b5d1bf5ec1d37e85c32a918b32e107446e2c22fe"
+      "sha256": "9738491d91c8f069526c3da18ccecfba33c149ee8272f891ad7364f057f48be0"
     },
     {
       "path": "ci/ios-release/runtime-profile.json",
@@ -413,7 +413,7 @@
     },
     {
       "path": "ci/ios-release/validate.mjs",
-      "sha256": "2ce201c50c643c63d7d725eac12bba8559fcd3aff80ff3fe8914560397bc7049"
+      "sha256": "3b0d3b2b6b30a20b7a798ec20b3dc26e24ee6d9cf8229d5f402da8587552e2bb"
     },
     {
       "path": "ci/ios-signed/diagnostics.mjs",
@@ -433,11 +433,11 @@
     },
     {
       "path": "ci/ios-signed/policy.json",
-      "sha256": "16e87ffd9c66de39a7f3a3a9ebf31e826c50fbe75b4e2da53babec809587523b"
+      "sha256": "1df2f447bc046b6af2240d72e0c2c314bae4b94dd7f112bcd48104bf68f04fa6"
     },
     {
       "path": "ci/ios-signed/policy.mjs",
-      "sha256": "79af6b2d2db65074d2b1cae8a5c8577ec0e090ab13f0c12b67410ba50b0ad49f"
+      "sha256": "029f87dd81bff13085e6bc8bb2368d3186a523f14127f41d5ab6d7cf7748c20a"
     },
     {
       "path": "ci/ios-signed/run.mjs",
@@ -449,11 +449,11 @@
     },
     {
       "path": "ci/ios-signed/signed.test.mjs",
-      "sha256": "cf616a3dc51fadb614640fc0ee2b9dce01ac2d9364955c336baafff30b87b89d"
+      "sha256": "217fc87b5edb4418c5bc3be9b7521d46e6ea993d43022fcbcf0c9f6eacbaad58"
     },
     {
       "path": "ci/ios-signed/validate.mjs",
-      "sha256": "f8a22ae53d18d4a93852bc19b77b83216f252eb756b7683278eef6ff30ef90f1"
+      "sha256": "3d645d039cb2f5db0d664f95c0fd9bccab4670e339b93d04d575d84246a4e0b3"
     },
     {
       "path": "ci/ios-upload/upload-existing.mjs",
@@ -489,7 +489,7 @@
     },
     {
       "path": "codemagic.yaml",
-      "sha256": "eaf464126efac0689fd2f1a5d280654013290c16a5c48aa9836b45ed0fec8ca0"
+      "sha256": "1c422aa57682dfa4fdc227d448df328ffcf1cfa20d2f5cde0b25467793615512"
     },
     {
       "path": "docs/PULSE-Phase4B-final-validation.md",
@@ -645,7 +645,7 @@
     },
     {
       "path": "ios/App/App.xcodeproj/project.pbxproj",
-      "sha256": "ad776b615ca14bd5c71e28135d8b672c4403764232dcd0bcb911d6ac95bd49c4"
+      "sha256": "06f4fcf331111fc93725c5019ff76c89199a034dce83b0723818349a02a4fdb1"
     },
     {
       "path": "ios/App/App.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist",
@@ -701,7 +701,7 @@
     },
     {
       "path": "ios/App/App/TrueVoiceRadioPlugin.swift",
-      "sha256": "d4731bffbfe347790039387248ead8ddbd2b6eb4f940f88b13aace3ba0cf66ec"
+      "sha256": "2ea3009261595e9fd109112ba13855fa57d47ba409a41a278c5c4de41024e101"
     },
     {
       "path": "ios/App/Podfile",
@@ -1089,7 +1089,7 @@
     },
     {
       "path": "src/components/PullToRefresh.jsx",
-      "sha256": "79b5739e68c8db9297af0509c3268665f961353919f46e3068aaaad24ac81535"
+      "sha256": "4ba1939f32a6bc5464a0be40a4f85ab9f9b9900815c8fd895e668874fb169600"
     },
     {
       "path": "src/components/ReactionRail.css",
@@ -1301,7 +1301,7 @@
     },
     {
       "path": "src/lib/nativeRadio.js",
-      "sha256": "890ac89dff77202b19cefad9e3fe261f0ee508c1fac9dfe8887711d078c8e765"
+      "sha256": "7020f90507d0e0202ec6dec638d0e1f00b5251514520c50c0a02204d147ec7bc"
     },
     {
       "path": "src/lib/previewSafety.js",
@@ -1437,7 +1437,7 @@
     },
     {
       "path": "tests/native-audio.test.mjs",
-      "sha256": "833b9e5f46264e056dceec66ebbb7e710f813f4a0f728d58b96899396113fa75"
+      "sha256": "84a9b5220255bfcaeb49f048b7dba2cd30336fa3c0750a8c4ed6fba1af2e03fd"
     },
     {
       "path": "tests/native-ci-preparation.test.mjs",

@@ -6,9 +6,9 @@ import { createHash } from 'node:crypto';
 import { assertReleaseBranch, validateRuntime, verifyReleaseSource } from './validate.mjs';
 const yaml = createRequire(import.meta.url)('js-yaml');
 test('release accepts only its branch and verifies the preparation inventory', () => {
-  assert.doesNotThrow(() => assertReleaseBranch('release/ios-testflight-1b04'));
+  assert.doesNotThrow(() => assertReleaseBranch('release/ios-1.0.1-build30'));
   for (const value of [undefined, 'main', 'ci/ios-native-validation-1b03f']) assert.throws(() => assertReleaseBranch(value));
-  assert.equal(verifyReleaseSource({ localPreparation: true }).baseline, '1c3ebb18eee5151c47d844ea97100651624c98e6');
+  assert.equal(verifyReleaseSource({ localPreparation: true }).baseline, '30cf9ea5d80f023dccdef71e58e88e61d4f6f0d3');
 });
 test('missing, placeholder, unexpected or private runtime inputs fail closed', () => {
   assert.throws(() => validateRuntime({}), /Supply/);
@@ -23,11 +23,11 @@ test('missing, placeholder, unexpected or private runtime inputs fail closed', (
 });
 test('new workflow is manual and unsigned; original validation workflow remains isolated', () => {
   const root = yaml.load(fs.readFileSync('codemagic.yaml', 'utf8'));
-  assert.deepEqual(Object.keys(root.workflows), ['ios-native-validation', 'ios-release-archive-validation', 'ios-testflight-build27', 'ios-build23-upload-only']);
+  assert.deepEqual(Object.keys(root.workflows), ['ios-native-validation', 'ios-release-archive-validation', 'ios-testflight-build27', 'ios-build23-upload-only', 'ios-archive-build30', 'ios-testflight-build30']);
   const original = yaml.load(fs.readFileSync('ci/native-validation/codemagic.yaml', 'utf8'));
   assert.deepEqual(root.workflows['ios-native-validation'], original.workflows['ios-native-validation']);
-  const w = root.workflows['ios-release-archive-validation'];
-  assert.equal(w.when.condition, 'env.CM_BRANCH == "release/ios-testflight-1b04"');
+  const w = root.workflows['ios-archive-build30'];
+  assert.equal(w.when.condition, 'env.CM_BRANCH == "release/ios-1.0.1-build30" and env.CM_TRIGGER_SOURCE == "api"');
   const inspect = value => {
     for (const [key, child] of Object.entries(value ?? {})) {
       if (key === 'groups') {

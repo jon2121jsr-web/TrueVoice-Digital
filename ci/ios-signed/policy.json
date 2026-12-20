@@ -1,12 +1,14 @@
 {
-  "baseline": "6b4b5c39e53bc16bdb1df55c5c9c6962c912cc1e",
-  "branch": "release/ios-testflight-1b04",
-  "workflow": "ios-testflight-build27",
+  "baseline": "30cf9ea5d80f023dccdef71e58e88e61d4f6f0d3",
+  "branch": "release/ios-1.0.1-build30",
+  "workflow": "ios-testflight-build30",
   "team": "BX8URAAMLD",
   "bundleId": "digital.truevoice.app",
   "certificateReference": "Codemagic CI.",
   "profileReference": "truevoice_appstore_profile",
   "profilePathVariable": "PULSE_SIGNING_PROFILE_PATH",
   "exportMethod": "app-store-connect",
-  "destination": "export"
+  "destination": "export",
+  "marketingVersion": "1.0.1",
+  "buildNumber": "30"
 }

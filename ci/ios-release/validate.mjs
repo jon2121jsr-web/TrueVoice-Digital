@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { run, sanitize, verifyNativeFiles } from '../native-validation/validate.mjs';
 
-export const releaseBranch = 'release/ios-testflight-1b04';
-export const baseline = '1c3ebb18eee5151c47d844ea97100651624c98e6';
+export const releaseBranch = 'release/ios-1.0.1-build30';
+export const baseline = '30cf9ea5d80f023dccdef71e58e88e61d4f6f0d3';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const evidence = path.join(root, '.native-validation/release');
 const releaseManifest = path.join(root, 'ci/ios-release/source-manifest.json');
@@ -75,11 +75,16 @@ function main(step) {
   assert.ok(['preflight', 'dependencies', 'swift-tests', 'web-build', 'sync', 'archive'].includes(step), 'Unknown release step');
   assert.equal(os.platform(), 'darwin', 'macOS worker required; no archive performed');
   assertReleaseBranch(process.env.CM_BRANCH);
+  assert.equal(process.env.CM_WORKFLOW_NAME, 'ios-archive-build30', 'Wrong unsigned workflow');
+  assert.equal(process.env.CM_TRIGGER_SOURCE, 'api', 'Webhook and scheduled runs prohibited');
+  assert.ok(!process.env.CM_TAG && process.env.CM_PULL_REQUEST !== 'true', 'Tags and pull-request runs prohibited');
   validateRuntime(process.env);
   process.chdir(root);
   fs.mkdirSync(path.join(evidence, 'reports'), { recursive: true });
   if (step === 'preflight') {
     const source = verifyReleaseSource();
+    assert.equal(process.env.CM_COMMIT, source.commit, 'Provider commit differs from checkout');
+    assert.equal(process.version, 'v24.14.0', 'Unexpected Node version');
     assert.match(execute('xcode-version', 'xcodebuild', ['-version']), /Xcode 26\.2\b/);
     execute('swift-version', 'swift', ['--version']);
     execute('pod-version', 'pod', ['--version']);
@@ -89,6 +94,7 @@ function main(step) {
   } else if (step === 'swift-tests') {
     execute('swift-tests', 'swift', ['test', '--package-path', 'ios/NativeAudioPolicy', '--verbose']);
     assert.match(fs.readFileSync(path.join(evidence, 'logs/swift-tests.log'), 'utf8'), /Executed 7 tests, with 0 failures/);
+    execute('native-routing-tests', process.execPath, ['--test', 'tests/native-audio.test.mjs', 'tests/native-routing.test.mjs']);
   } else if (step === 'web-build') {
     // Let Vite exit before parsing emitted code, avoiding two large heaps at once.
     execute('web-build', process.execPath, ['ci/ios-release/build-web.mjs']);
@@ -118,9 +124,11 @@ function main(step) {
     assert.ok(fs.existsSync(app), 'Missing archived app');
     assert.ok(!fs.existsSync(path.join(app, '_CodeSignature')), 'Unexpected app signature');
     assert.equal(execute('bundle-id', 'plutil', ['-extract', 'CFBundleIdentifier', 'raw', '-o', '-', path.join(app, 'Info.plist')]).trim(), 'digital.truevoice.app');
+    assert.equal(execute('marketing-version', 'plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', path.join(app, 'Info.plist')]).trim(), '1.0.1');
+    assert.equal(execute('build-number', 'plutil', ['-extract', 'CFBundleVersion', 'raw', '-o', '-', path.join(app, 'Info.plist')]).trim(), '30');
     const modes = JSON.parse(execute('background-audio', 'plutil', ['-extract', 'UIBackgroundModes', 'json', '-o', '-', path.join(app, 'Info.plist')]));
     assert.ok(modes.includes('audio'));
-    fs.writeFileSync(path.join(evidence, 'reports/archive.json'), JSON.stringify({ status: 'UNSIGNED_ARCHIVE_VALIDATED', configuration: 'Release', platform: 'iOS', signed: false, distributable: false, exportedIPA: false, uploaded: false }, null, 2));
+    fs.writeFileSync(path.join(evidence, 'reports/archive.json'), JSON.stringify({ status: 'UNSIGNED_ARCHIVE_VALIDATED', marketingVersion: '1.0.1', buildNumber: '30', configuration: 'Release', platform: 'iOS', signed: false, distributable: false, exportedIPA: false, uploaded: false }, null, 2));
   }
   console.log(step + ': completed; no signing/export/upload');
 }

@@ -18,7 +18,7 @@ const entitlements = {
   'get-task-allow': false, 'beta-reports-active': true,
 };
 const profile = () => ({ uuid: 'offline-uuid', name: 'offline-profile', teams: [policy.team], prefixes: [policy.team], platforms: ['iOS'], created: '2020-01-01', expires: '2099-01-01', hasDevices: false, allDevices: false, entitlements: { ...entitlements, 'keychain-access-groups': [policy.team + '.*'] }, certificateSha1: [sha1] });
-const app = () => ({ info: { CFBundleIdentifier: policy.bundleId, CFBundleShortVersionString: '1.0', CFBundleVersion: '27', UIBackgroundModes: ['audio'] }, signature: { team: policy.team, identifier: policy.bundleId, leafSha1: sha1 }, entitlements: { ...entitlements, 'keychain-access-groups': [policy.team + '.' + policy.bundleId] }, profile: profile(), identity, embeddedHash: 'same', selectedHash: 'same' });
+const app = () => ({ info: { CFBundleIdentifier: policy.bundleId, CFBundleShortVersionString: '1.0.1', CFBundleVersion: '30', UIBackgroundModes: ['audio'] }, signature: { team: policy.team, identifier: policy.bundleId, leafSha1: sha1 }, entitlements: { ...entitlements, 'keychain-access-groups': [policy.team + '.' + policy.bundleId] }, profile: profile(), identity, embeddedHash: 'same', selectedHash: 'same' });
 
 test('signed selection rejects other branches and workflows', () => {
   assert.doesNotThrow(() => assertSelection(policy.branch, policy.workflow));
@@ -91,17 +91,17 @@ test('artifact inspection rejects traversal, credentials, multiple apps and miss
   } finally { fs.rmSync(temp, { recursive: true }); }
 });
 
-test('Build 27 signs and uploads only through the guarded release workflow', () => {
+test('Build 30 signs and uploads only through the guarded release workflow', () => {
   const current = yaml.load(fs.readFileSync('codemagic.yaml', 'utf8'));
   const baseline = yaml.load(execFileSync('git', ['show', policy.baseline + ':codemagic.yaml'], { encoding: 'utf8' }));
   assert.deepEqual(Object.keys(current), ['workflows']);
   for (const name of Object.keys(baseline.workflows)) assert.deepEqual(current.workflows[name], baseline.workflows[name]);
   for (const file of ['ci/ios-release/build-web.mjs', 'ci/native-validation/codemagic.yaml']) assert.equal(fs.readFileSync(file, 'utf8'), execFileSync('git', ['show', policy.baseline + ':' + file], { encoding: 'utf8' }));
   const w = current.workflows[policy.workflow];
-  assert.equal(w.name, policy.workflow); assert.equal(w.when.condition, 'env.CM_BRANCH == "' + policy.branch + '"');
+  assert.equal(w.name, policy.workflow); assert.equal(w.when.condition, 'env.CM_BRANCH == "' + policy.branch + '" and env.CM_TRIGGER_SOURCE == "api"');
   assert.deepEqual(w.environment, { xcode: '26.2', node: '24.14.0', cocoapods: '1.16.2', groups: ['pulse_ios_public_runtime'], ios_signing: { provisioning_profiles: [{ profile: policy.profileReference, environment_variable: policy.profilePathVariable }], certificates: [policy.certificateReference] } });
   const inspect = obj => { for (const [key, value] of Object.entries(obj ?? {})) { assert.doesNotMatch(key, /^(triggering|events|publishing|integrations)$/); if (value && typeof value === 'object') inspect(value); } };
-  inspect(baseline);
+  inspect({ workflows: { 'ios-archive-build30': current.workflows['ios-archive-build30'] } });
   assert.deepEqual(w.integrations, { app_store_connect: 'Codemagic CI' });
   assert.deepEqual(w.publishing, { app_store_connect: { auth: 'integration', submit_to_testflight: false } });
   assert.equal(w.triggering, undefined);
@@ -112,15 +112,15 @@ test('Build 27 signs and uploads only through the guarded release workflow', () 
   assert.ok(runner.includes("process.env.CM_TRIGGER_SOURCE, 'api'"));
 });
 
-test('signed artifact version policy accepts only marketing 1.0 and build 27', () => {
+test('signed artifact version policy accepts only marketing 1.0.1 and build 30', () => {
   assert.doesNotThrow(() => validateSignedApp(app()));
-  for (const build of ['1', '24', '25', '26']) {
+  for (const build of ['1', '24', '25', '26', '27', '28', '29', '31']) {
     const a = app(); a.info.CFBundleVersion = build;
     assert.throws(() => validateSignedApp(a), /Unreviewed build-number change/);
   }
   const missingBuild = app(); delete missingBuild.info.CFBundleVersion;
   assert.throws(() => validateSignedApp(missingBuild), /Unreviewed build-number change/);
-  for (const version of ['0.9', '1.0.0', '1.1', '2.0', '', undefined]) {
+  for (const version of ['0.9', '1.0', '1.0.0', '1.1', '2.0', '', undefined]) {
     const a = app(); a.info.CFBundleShortVersionString = version;
     assert.throws(() => validateSignedApp(a), /Unreviewed version change/);
   }
@@ -145,8 +145,8 @@ test('App Debug and Release settings resolve plist versions accepted by signed p
       assert.equal(parts.length, 2, 'Expected one ' + key + ' in App ' + name);
       return parts[1].split(';')[0];
     };
-    assert.equal(setting('CURRENT_PROJECT_VERSION'), '27');
-    assert.equal(setting('MARKETING_VERSION'), '1.0');
+    assert.equal(setting('CURRENT_PROJECT_VERSION'), '30');
+    assert.equal(setting('MARKETING_VERSION'), '1.0.1');
     assert.equal(setting('PRODUCT_BUNDLE_IDENTIFIER'), policy.bundleId);
     const a = app();
     a.info.CFBundleVersion = setting('CURRENT_PROJECT_VERSION');
@@ -156,7 +156,7 @@ test('App Debug and Release settings resolve plist versions accepted by signed p
   }
 });
 
-test('Build 27 App Store icon is 1024x1024 opaque RGB PNG without any alpha or transparency', () => {
+test('Build 30 App Store icon is 1024x1024 opaque RGB PNG without any alpha or transparency', () => {
   const png = fs.readFileSync('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG signature');
   assert.equal(png.toString('ascii', 12, 16), 'IHDR', 'First chunk must be IHDR');
